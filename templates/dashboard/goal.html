@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}목표 설정 - JungAngGoa{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <h3 class="fw-bold mb-4">목표 공부 시간 설정</h3>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                {% if goal %}
+                    <p class="text-muted mb-3">
+                        현재 목표: <strong class="text-dark">하루 {{ goal['target_minutes'] // 60 }}시간 {{ goal['target_minutes'] % 60 }}분</strong>
+                    </p>
+                {% else %}
+                    <p class="text-muted mb-3">아직 목표가 설정되지 않았습니다.</p>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('study.goal') }}">
+                    <!-- 스크롤 피커 영역 -->
+                    <div class="picker-wrapper mb-4">
+                        <!-- 가운데 선택 하이라이트 바 (고정 위치, 장식용) -->
+                        <div class="picker-highlight"></div>
+
+                        <!-- 시간 스크롤 목록 -->
+                        <div class="picker-column" id="hour-picker" tabindex="0">
+                            <div class="picker-pad-top"></div>
+                            {% for h in range(0, 24) %}
+                                <div class="picker-item" data-value="{{ h }}">{{ h }}</div>
+                            {% endfor %}
+                            <div class="picker-pad-bottom"></div>
+                        </div>
+
+                        <span class="picker-unit-label">시간</span>
+
+                        <!-- 분 스크롤 목록 (5분 단위) -->
+                        <div class="picker-column" id="minute-picker" tabindex="0">
+                            <div class="picker-pad-top"></div>
+                            {% for m in range(0, 60, 5) %}
+                                <div class="picker-item" data-value="{{ m }}">{{ m }}</div>
+                            {% endfor %}
+                            <div class="picker-pad-bottom"></div>
+                        </div>
+
+                        <span class="picker-unit-label">분</span>
+                    </div>
+
+                    <!-- 실제 서버로 전송되는 값 (시간*60+분으로 계산된 총 분) -->
+                    <input type="hidden" name="target_minutes" id="target-minutes-input" value="{{ goal['target_minutes'] if goal else 60 }}">
+
+                    <button type="submit" class="btn btn-primary w-100">목표 저장</button>
+                </form>
+            </div>
+        </div>
+
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary mt-4">
+            대시보드로 돌아가기
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // 기존 목표가 있으면 그 값으로, 없으면 기본 1시간으로 초기 스크롤 위치를 맞춘다
+    const initialTotalMinutes = {{ goal['target_minutes'] if goal else 60 }};
+    const initialHour = Math.floor(initialTotalMinutes / 60);
+    const initialMinute = initialTotalMinutes % 60;
+</script>
+<script src="{{ url_for('static', filename='js/goal_picker.js') }}"></script>
+{% endblock %}

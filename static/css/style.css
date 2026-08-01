@@ -1,0 +1,263 @@
+/* JungAngGoa 커스텀 스타일 */
+/* Bootstrap의 기본 파란색 대신, 우리 서비스만의 포인트 컬러를 정의 */
+
+:root {
+    --jag-primary: #2563eb;   /* 포인트 컬러: 파란색 */
+    --jag-bg: #ffffff;        /* 배경: 흰색 */
+    --jag-text-muted: #6b7280; /* 보조 텍스트 색상 */
+}
+
+body {
+    background-color: var(--jag-bg);
+    font-family: "Pretendard", "Apple SD Gothic Neo", sans-serif;
+}
+
+/* Bootstrap의 primary 색상을 우리 포인트 컬러로 덮어쓰기 */
+.btn-primary {
+    background-color: var(--jag-primary);
+    border-color: var(--jag-primary);
+}
+
+.btn-outline-primary {
+    color: var(--jag-primary);
+    border-color: var(--jag-primary);
+}
+
+.text-primary {
+    color: var(--jag-primary) !important;
+}
+
+/* 카드에 마우스를 올렸을 때 살짝 떠오르는 효과 (반응형 인터랙션) */
+.card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* ============================================ */
+/* 목표 설정 - 스크롤 피커 (아이폰 타이머 스타일) */
+/* ============================================ */
+
+.picker-wrapper {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    height: 200px;
+    background-color: #f9fafb;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* 가운데 선택 영역을 표시하는 하이라이트 바 (숫자 위에 겹치지 않고, 배경으로만 표시됨) */
+.picker-highlight {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    right: 12px;
+    height: 40px;
+    transform: translateY(-50%);
+    background-color: rgba(37, 99, 235, 0.08);
+    border-top: 1px solid var(--jag-primary);
+    border-bottom: 1px solid var(--jag-primary);
+    border-radius: 8px;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* 시간/분 각각의 스크롤 목록 */
+.picker-column {
+    position: relative;
+    z-index: 1;              /* 하이라이트 바보다 위에 있어야 숫자가 눌리지 않음 */
+    width: 60px;
+    height: 200px;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    text-align: center;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;  /* iOS에서 부드러운 터치 스크롤 */
+    touch-action: pan-y;                /* 세로 스크롤 제스처만 허용 (페이지 전체 스크롤과 충돌 방지) */
+}
+.picker-column::-webkit-scrollbar {
+    display: none;
+}
+.picker-column:focus {
+    outline: none;
+}
+
+.picker-pad-top,
+.picker-pad-bottom {
+    height: 80px;
+}
+
+.picker-item {
+    height: 40px;
+    line-height: 40px;
+    font-size: 1.1rem;
+    color: #9ca3af;
+    scroll-snap-align: center;
+    transition: color 0.15s ease, font-weight 0.15s ease;
+    user-select: none; /* 스크롤 중 텍스트가 드래그로 선택되는 것 방지 */
+}
+
+.picker-item.selected {
+    color: var(--jag-primary);
+    font-weight: 700;
+    font-size: 1.3rem;
+}
+
+/* 라벨: 이제 절대좌표가 아니라 flex 안에서 자연스럽게 옆에 배치됨 (겹침 없음) */
+.picker-unit-label {
+    position: relative;
+    z-index: 1;
+    font-size: 0.9rem;
+    color: #6b7280;
+    pointer-events: none;
+}
+
+/* ===== 그룹 랭킹 막대 그래프 (group_detail.html) ===== */
+
+/* 메달/순위 숫자가 들어가는 영역: 폭을 고정해서 줄이 안 흔들리게 함 */
+.ranking-medal {
+    width: 36px;
+    font-size: 1.3rem;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* 닉네임 영역: 너무 길면 줄바꿈되지 않고 잘리도록 폭 고정 */
+.ranking-name {
+    width: 140px;
+    flex-shrink: 0;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 막대의 '배경 트랙' - 항상 전체 너비(100%)를 차지하는 회색 바탕 */
+.ranking-bar-track {
+    position: relative;
+    height: 32px;
+    background-color: #eef2f7;
+    border-radius: 8px;
+    overflow: hidden;
+    min-width: 100px;
+}
+
+/* 실제 채워지는 막대 - width를 인라인 스타일로 퍼센트만큼 지정해서 상댓값을 표현 */
+.ranking-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #2563eb, #3b82f6);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px;
+    min-width: 45px; /* 시간이 0에 가까워도 막대가 아예 안 보이지 않도록 최소 폭 확보 */
+    transition: width 0.4s ease;
+    white-space: nowrap;
+}
+
+/* 막대 안(또는 위)에 겹쳐 보이는 시간 텍스트 */
+.ranking-bar-label {
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* 모바일 화면에서는 닉네임 폭을 줄여서 막대 공간을 더 확보 */
+@media (max-width: 576px) {
+    .ranking-name {
+        width: 90px;
+        font-size: 0.9rem;
+    }
+}
+
+/* ===== 그룹 채팅 (group_detail.html) ===== */
+.chat-box {
+    height: 320px;
+    overflow-y: auto;
+    background-color: #f8f9fb;
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.chat-message {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 75%;
+}
+
+.chat-message-nickname {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin-bottom: 2px;
+    margin-left: 4px;
+}
+
+.chat-message-bubble {
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 8px 14px;
+    font-size: 0.9rem;
+    word-break: break-word;
+}
+
+/* 내가 보낸 메시지는 오른쪽 정렬 + 파란색 말풍선으로 구분 */
+.chat-message-mine {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.chat-message-mine .chat-message-bubble {
+    background-color: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+}
+
+/* ===== 실시간 공부중 표시 (friends.html, group_detail.html) ===== */
+.study-status-badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #16a34a;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* 초록색 점 + 은은한 파동(pulse) 애니메이션으로 '실시간' 느낌을 준다 */
+.live-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #22c55e;
+    margin-right: 4px;
+    animation: live-pulse 1.5s infinite;
+}
+
+/* compact 모드(그룹 랭킹 줄 등 좁은 공간)에서는 점만 보이므로 오른쪽 여백 제거 */
+.study-status-badge-compact .live-dot {
+    margin-right: 0;
+}
+
+/* compact 배지는 텍스트 없이 점만 있으므로 클릭 가능한 것처럼 보이지 않게 커서 조정 */
+.study-status-badge-compact {
+    cursor: default;
+}
+
+@keyframes live-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5); }
+    70%  { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}

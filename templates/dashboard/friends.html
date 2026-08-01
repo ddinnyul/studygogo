@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}친구 - JungAngGoa{% endblock %}
+
+{% block content %}
+
+<h3 class="fw-bold mb-4">친구 관리</h3>
+
+<!-- 친구 추가 폼 -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">친구 추가</h5>
+        <form method="POST" action="{{ url_for('friend.add') }}" class="d-flex gap-2 flex-wrap">
+            <input
+                type="text" name="username" class="form-control"
+                placeholder="상대방 아이디를 입력하세요" style="max-width: 280px;"
+            >
+            <button type="submit" class="btn btn-primary">신청 보내기</button>
+        </form>
+    </div>
+</div>
+
+<!-- 받은 친구 요청 목록: 대기중인 요청이 있을 때만 표시 -->
+{% if requests %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">받은 친구 요청</h5>
+        <ul class="list-group list-group-flush">
+            {% for req in requests %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>{{ req['nickname'] }} <span class="text-muted small">({{ req['username'] }})</span></span>
+                <div class="d-flex gap-2">
+                    <form method="POST" action="{{ url_for('friend.accept', request_id=req['request_id']) }}">
+                        <button type="submit" class="btn btn-sm btn-primary">수락</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('friend.reject', request_id=req['request_id']) }}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">거절</button>
+                    </form>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endif %}
+
+<!-- 내 친구 목록 -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">내 친구 목록</h5>
+        {% if friends %}
+            <ul class="list-group list-group-flush">
+                {% for friend in friends %}
+                <li class="list-group-item d-flex align-items-center gap-2">
+                    <span class="profile-link text-primary fw-semibold" style="cursor: pointer;" data-user-id="{{ friend['user_id'] }}">
+                        {{ friend['nickname'] }}
+                    </span>
+                    <span class="text-muted small">({{ friend['username'] }})</span>
+                    <span class="study-status-badge ms-1" data-user-id="{{ friend['user_id'] }}"></span>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted mb-0">당신은 친구가 없어요.</p>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/live_status.js') }}"></script>
+{% endblock %}

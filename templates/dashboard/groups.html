@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}스터디 그룹 - JungAngGoa{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="fw-bold mb-0">스터디 그룹</h3>
+    <!-- 모달을 여는 버튼 -->
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createGroupModal">
+        + 새 그룹 만들기
+    </button>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- 초대 코드로 참여 -->
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">초대 코드로 참여하기</h5>
+                <form method="POST" action="{{ url_for('group.join') }}" class="d-flex gap-2 flex-wrap">
+                    <input type="text" name="invite_code" class="form-control" placeholder="초대 코드" style="max-width: 160px;">
+                    <input type="password" name="password" class="form-control" placeholder="비밀번호 (설정된 경우만)" style="max-width: 200px;">
+                    <button type="submit" class="btn btn-outline-primary text-nowrap">참여하기</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 내 그룹 목록 -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">내 그룹 목록</h5>
+        {% if groups %}
+            <div class="list-group list-group-flush">
+                {% for group in groups %}
+                <a href="{{ url_for('group.detail', group_id=group['id']) }}"
+                   class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>{{ group['name'] }}</strong>
+                        {% if group['is_public'] %}
+                            <span class="badge bg-success ms-1">공개</span>
+                        {% else %}
+                            <span class="badge bg-secondary ms-1">비공개</span>
+                        {% endif %}
+                        {% if group['has_password'] %}
+                            <span class="badge bg-light text-dark border ms-1">🔒 비밀번호</span>
+                        {% endif %}
+                        <div class="text-muted small">멤버 {{ group['member_count'] }}명</div>
+                    </div>
+                    <span class="badge bg-light text-dark border">코드: {{ group['invite_code'] }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted mb-0">아직 속한 그룹이 없어요. 그룹을 만들거나 초대 코드로 참여해보세요!</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 공개 그룹 둘러보기 -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">공개 그룹 둘러보기</h5>
+        {% if public_groups %}
+            <div class="list-group list-group-flush">
+                {% for group in public_groups %}
+                <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <strong>{{ group['name'] }}</strong>
+                        {% if group['has_password'] %}
+                            <span class="badge bg-light text-dark border ms-1">🔒 비밀번호</span>
+                        {% endif %}
+                        <div class="text-muted small">
+                            {{ group['description'] or '설명이 없습니다.' }} · 멤버 {{ group['member_count'] }}명
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ url_for('group.join_public', group_id=group['id']) }}" class="d-flex gap-2">
+                        {% if group['has_password'] %}
+                            <input type="password" name="password" class="form-control form-control-sm" placeholder="비밀번호">
+                        {% endif %}
+                        <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">참여</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted mb-0">둘러볼 수 있는 공개 그룹이 없어요.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 그룹 만들기 모달 -->
+<div class="modal fade" id="createGroupModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('group.create') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">새 그룹 만들기</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- 그룹 이름 -->
+                    <div class="mb-3">
+                        <label class="form-label">그룹 이름</label>
+                        <input type="text" name="name" class="form-control" placeholder="예: 3반 수학 스터디" required>
+                    </div>
+
+                    <!-- 그룹 설명 -->
+                    <div class="mb-3">
+                        <label class="form-label">설명 (선택)</label>
+                        <textarea name="description" class="form-control" rows="2" placeholder="그룹을 소개해주세요"></textarea>
+                    </div>
+
+                    <!-- 공개 여부 -->
+                    <div class="mb-3">
+                        <label class="form-label d-block">공개 범위</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="is_public" id="visibilityPrivate" value="0" checked>
+                            <label class="form-check-label" for="visibilityPrivate">
+                                비공개 — 초대 코드를 아는 사람만 참여 가능
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="is_public" id="visibilityPublic" value="1">
+                            <label class="form-check-label" for="visibilityPublic">
+                                공개 — '공개 그룹 둘러보기'에 노출되어 누구나 검색 후 참여 가능
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 비밀번호 사용 여부 (체크박스로 켜고 끄기) -->
+                    <div class="mb-2">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="usePasswordSwitch">
+                            <label class="form-check-label" for="usePasswordSwitch">참여 비밀번호 사용</label>
+                        </div>
+                        <!-- 스위치를 켰을 때만 보이는 비밀번호 입력창 -->
+                        <input
+                            type="text" name="password" id="passwordInput" class="form-control mt-2 d-none"
+                            placeholder="참여 비밀번호를 입력하세요"
+                        >
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">취소</button>
+                    <button type="submit" class="btn btn-primary">그룹 만들기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // 비밀번호 스위치를 켜고 끌 때, 입력창을 보였다 숨겼다 하는 간단한 스크립트
+    const usePasswordSwitch = document.getElementById("usePasswordSwitch");
+    const passwordInput = document.getElementById("passwordInput");
+
+    usePasswordSwitch.addEventListener("change", () => {
+        if (usePasswordSwitch.checked) {
+            passwordInput.classList.remove("d-none");
+        } else {
+            passwordInput.classList.add("d-none");
+            passwordInput.value = "";
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}{{ group['name'] }} - JungAngGoa{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">
+            {{ group['name'] }}
+            {% if group['is_public'] %}
+                <span class="badge bg-success">공개</span>
+            {% else %}
+                <span class="badge bg-secondary">비공개</span>
+            {% endif %}
+        </h3>
+        <p class="text-muted mb-0">{{ group['description'] or '설명이 없습니다.' }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('group.index') }}" class="btn btn-outline-primary">그룹 목록으로</a>
+        {% if group['owner_id'] == user['id'] %}
+            <form method="POST" action="{{ url_for('group.delete', group_id=group['id']) }}"
+                  onsubmit="return confirm('정말 이 그룹을 삭제하시겠습니까? 되돌릴 수 없습니다.');">
+                <button type="submit" class="btn btn-outline-danger">그룹 삭제</button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+<p class="text-muted mb-4">
+    초대 코드: <strong>{{ group['invite_code'] }}</strong>
+    {% if group['password_hash'] %}
+        <span class="ms-2">🔒 비밀번호가 설정되어 있습니다</span>
+    {% endif %}
+</p>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">멤버들의 오늘 공부 시간</h5>
+        <div class="ranking-list">
+            {% for member in members %}
+            <div class="ranking-row d-flex align-items-center gap-3 mb-3">
+
+        <!-- 순위: 1~3등은 메달, 나머지는 숫자 -->
+                <div class="ranking-medal">
+                    {% if loop.index == 1 %}
+                🥇
+                    {% elif loop.index == 2 %}
+                🥈
+                    {% elif loop.index == 3 %}
+                🥉
+                    {% else %}
+                        <span class="text-muted fw-bold">{{ loop.index }}</span>
+                    {% endif %}
+                </div>
+
+        <!-- 닉네임 -->
+        <div class="ranking-name">
+            <span class="profile-link text-primary fw-semibold" style="cursor: pointer;" data-user-id="{{ member['user_id'] }}">
+                {{ member['nickname'] }}
+            </span>
+            {% if member['user_id'] == group['owner_id'] %}
+                <span class="badge bg-primary ms-1">방장</span>
+            {% endif %}
+            {% if member['user_id'] == user['id'] %}
+                <span class="badge bg-light text-dark border ms-1">나</span>
+            {% endif %}
+            <div class="study-status-badge study-status-badge-compact" data-user-id="{{ member['user_id'] }}"></div>
+        </div>
+                
+
+        <!-- 상댓값 막대 그래프 -->
+                <div class="ranking-bar-track flex-grow-1">
+                    {% set percent = (member['today_seconds'] / max_seconds * 100) if max_seconds else 0 %}
+                    <div class="ranking-bar-fill" style="width: {{ percent }}%;">
+                        <span class="ranking-bar-label">{{ member['today_seconds'] | format_duration }}</span>
+                    </div>
+                </div>
+
+        <!-- 방장 전용 추방 버튼 -->
+                {% if group['owner_id'] == user['id'] and member['user_id'] != user['id'] %}
+                    <form method="POST"
+                        action="{{ url_for('group.kick', group_id=group['id'], target_user_id=member['user_id']) }}"
+                        onsubmit="return confirm('{{ member['nickname'] }}님을 그룹에서 추방하시겠습니까?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">추방</button>
+                    </form>
+                {% endif %}
+
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- 그룹 채팅 -->
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">그룹 채팅</h5>
+
+        <!-- 채팅 메시지가 표시되는 영역 -->
+        <div id="chatMessages" class="chat-box mb-3"
+             data-group-id="{{ group['id'] }}"
+             data-last-id="{{ chat_messages[-1]['id'] if chat_messages else 0 }}"
+             data-my-id="{{ user['id'] }}">
+            {% for msg in chat_messages %}
+                <div class="chat-message {% if msg['user_id'] == user['id'] %}chat-message-mine{% endif %}" data-msg-id="{{ msg['id'] }}">
+                    <div class="chat-message-nickname">{{ msg['nickname'] }}</div>
+                    <div class="chat-message-bubble">{{ msg['message'] }}</div>
+                </div>
+            {% else %}
+                <p class="text-muted mb-0" id="chatEmptyMessage">아직 메시지가 없어요.</p>
+            {% endfor %}
+        </div>
+
+        <!-- 메시지 입력 폼 -->
+        <form id="chatForm" class="d-flex gap-2">
+            <input type="text" id="chatInput" class="form-control" placeholder="메시지를 입력하세요" maxlength="500" autocomplete="off">
+            <button type="submit" class="btn btn-primary">전송</button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/group_chat.js') }}"></script>
+<script src="{{ url_for('static', filename='js/live_status.js') }}"></script>
+{% endblock %}

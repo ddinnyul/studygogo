@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}회원가입 - JungAngGoa{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <h3 class="fw-bold text-center mb-4">회원가입</h3>
+
+                <!-- flash 메시지 (에러/성공 알림) 표시 영역 -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}" role="alert">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('auth.register') }}">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">아이디</label>
+                        <input
+                            type="text" class="form-control" id="username"
+                            name="username" placeholder="영문/숫자 아이디" required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="nickname" class="form-label">닉네임</label>
+                        <input
+                            type="text" class="form-control" id="nickname"
+                            name="nickname" placeholder="화면에 표시될 이름" required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">비밀번호</label>
+                        <input
+                            type="password" class="form-control" id="password"
+                            name="password" placeholder="4자 이상 입력" required
+                        >
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="password_check" class="form-label">비밀번호 확인</label>
+                        <input
+                            type="password" class="form-control" id="password_check"
+                            name="password_check" placeholder="비밀번호를 한번 더 입력" required
+                        >
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">가입하기</button>
+                </form>
+
+                <p class="text-center text-muted mt-3 mb-0">
+                    이미 계정이 있으신가요? <a href="#">로그인</a>
+                    <!-- 5단계에서 로그인 라우트 만들면 url_for('auth.login')으로 연결 예정 -->
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

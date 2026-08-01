@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}공부 기록 - JungAngGoa{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+            <h3 class="fw-bold mb-0">공부 기록</h3>
+
+            <div class="d-flex gap-2 flex-wrap">
+                <!-- 날짜별 필터 -->
+                <form method="GET" action="{{ url_for('study.records') }}" class="d-flex gap-2">
+                    <input
+                        type="date" name="date" class="form-control"
+                        value="{{ selected_date }}" max="{{ today }}"
+                    >
+                    <button type="submit" class="btn btn-outline-primary">조회</button>
+                    {% if selected_date %}
+                        <a href="{{ url_for('study.records') }}" class="btn btn-outline-secondary">전체보기</a>
+                    {% endif %}
+                </form>
+
+                <!-- 기록 직접 추가 모달을 여는 버튼 -->
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#recordAddModal">
+                    + 기록 추가
+                </button>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                {% if records %}
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr class="text-muted">
+                                    <th>과목</th>
+                                    <th>날짜</th>
+                                    <th>시작 시각</th>
+                                    <th>종료 시각</th>
+                                    <th>공부 시간</th>
+                                    <th class="text-end">관리</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in records %}
+                                <tr>
+                                    <td>
+                                        <span
+                                            class="d-inline-block rounded-circle me-2"
+                                            style="width: 10px; height: 10px; background-color: {{ record['subject_color'] }};"
+                                        ></span>
+                                        {{ record['subject_name'] }}
+                                    </td>
+                                    <!-- start_time 문자열에서 앞 10자리(YYYY-MM-DD)만 잘라서 표시 -->
+                                    <td>{{ record['start_time'][:10] }}</td>
+                                    <!-- 11~16번째 글자(HH:MM)만 잘라서 표시 -->
+                                    <td>{{ record['start_time'][11:16] }}</td>
+                                    <td>{{ record['end_time'][11:16] }}</td>
+                                    <td class="fw-bold text-primary">
+                                        {{ record['duration_seconds'] | format_duration }}
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-flex gap-1 justify-content-end">
+                                            <!-- 수정 버튼: 클릭 시 JS가 아래 recordEditModal에 기존 값을 채워넣음 -->
+                                            <button
+                                                type="button"
+                                                class="btn btn-sm btn-outline-secondary record-edit-btn"
+                                                data-bs-toggle="modal" data-bs-target="#recordEditModal"
+                                                data-record-id="{{ record['id'] }}"
+                                                data-subject-id="{{ record['subject_id'] }}"
+                                                data-start-time="{{ record['start_time'][:16] | replace(' ', 'T') }}"
+                                                data-end-time="{{ record['end_time'][:16] | replace(' ', 'T') }}"
+                                            >
+                                                수정
+                                            </button>
+                                            <!-- 삭제 버튼 -->
+                                            <form method="POST"
+                                                  action="{{ url_for('study.delete_record_route', record_id=record['id']) }}"
+                                                  onsubmit="return confirm('이 공부 기록을 삭제하시겠습니까? 되돌릴 수 없습니다.');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">삭제</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center mb-0 py-4">
+                        {% if selected_date %}
+                            선택한 날짜에는 공부 기록이 없습니다.
+                        {% else %}
+                            아직 공부 기록이 없습니다. 첫 공부를 시작해보세요!
+                        {% endif %}
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary mt-4">
+            대시보드로 돌아가기
+        </a>
+    </div>
+</div>
+
+<!-- 기록 추가 모달 -->
+<div class="modal fade" id="recordAddModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('study.add_record') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">공부 기록 직접 추가</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">과목</label>
+                        <select name="subject_id" class="form-select" required>
+                            {% for subject in subjects %}
+                                <option value="{{ subject['id'] }}">{{ subject['name'] }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">시작 시각</label>
+                        <input type="datetime-local" name="start_time" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">종료 시각</label>
+                        <input type="datetime-local" name="end_time" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">취소</button>
+                    <button type="submit" class="btn btn-primary">추가하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 기록 수정 모달: JS가 record-edit-btn의 data-* 값을 읽어서 아래 입력창을 채운다 -->
+<div class="modal fade" id="recordEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" id="recordEditForm" action="">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">공부 기록 수정</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">과목</label>
+                        <select name="subject_id" id="editSubjectId" class="form-select" required>
+                            {% for subject in subjects %}
+                                <option value="{{ subject['id'] }}">{{ subject['name'] }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">시작 시각</label>
+                        <input type="datetime-local" name="start_time" id="editStartTime" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">종료 시각</label>
+                        <input type="datetime-local" name="end_time" id="editEndTime" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">취소</button>
+                    <button type="submit" class="btn btn-primary">수정하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // "수정" 버튼을 클릭하면, 그 버튼에 담긴 data-* 값을 읽어서
+    // 수정 모달의 입력창과 form action을 채워 넣는다.
+    document.querySelectorAll(".record-edit-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const recordId = btn.dataset.recordId;
+
+            document.getElementById("editSubjectId").value = btn.dataset.subjectId;
+            document.getElementById("editStartTime").value = btn.dataset.startTime;
+            document.getElementById("editEndTime").value = btn.dataset.endTime;
+            document.getElementById("recordEditForm").action = `/study/records/${recordId}/edit`;
+        });
+    });
+</script>
+{% endblock %}

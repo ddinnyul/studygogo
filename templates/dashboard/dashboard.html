@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}대시보드 - JungAngGoa{% endblock %}
+
+{% block content %}
+
+<!-- 대시보드 상단 인사말 -->
+<div class="mb-4 d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+        <h3 class="fw-bold">{{ user['nickname'] }}님의 대시보드</h3>
+        <p class="text-muted mb-0">오늘 데이터로 공부 습관을 확인해보세요.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('study.records') }}" class="btn btn-outline-primary">
+            공부 기록
+        </a>
+        <a href="{{ url_for('study.subjects') }}" class="btn btn-outline-primary">
+            과목 관리
+        </a>
+    </div>
+</div>
+
+<!-- ============================================ -->
+<!-- 1행: 공부 시작/종료 카드 (8단계에서 기능 구현 예정) -->
+<!-- ============================================ -->
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                {% if subjects %}
+                    <!-- id="study-panel"에 현재 로그인 사용자 정보를 data 속성으로 심어서 JS에서 활용 -->
+                    <div id="study-panel">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                            <div class="flex-grow-1">
+                                <h5 class="fw-bold mb-1" id="study-title">지금 공부를 시작하세요.</h5>
+                                <p class="text-muted mb-2" id="study-subtitle">과목을 선택하고 타이머를 시작하세요.</p>
+
+                                <!-- 과목 선택 드롭다운 -->
+                                <select id="subject-select" class="form-select" style="max-width: 250px;">
+                                    {% for subject in subjects %}
+                                        <option value="{{ subject['id'] }}">{{ subject['name'] }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="text-center">
+                                <!-- 진행 중일 때 보여줄 실시간 타이머 -->
+                                <h2 class="fw-bold text-primary mb-2 d-none" id="timer-display">00:00:00</h2>
+
+                                <!-- 시작/종료 버튼 -->
+                                <button id="start-btn" class="btn btn-primary btn-lg px-4">
+                                    공부 시작
+                                </button>
+                                <button id="stop-btn" class="btn btn-danger btn-lg px-4 d-none">
+                                    공부 종료
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <p class="text-muted mb-3">공부를 시작하려면 먼저 과목을 등록해주세요.</p>
+                        <a href="{{ url_for('study.subjects') }}" class="btn btn-primary">
+                            과목 등록하러 가기
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================ -->
+<!-- 2행: 오늘 / 주간 / 월간 공부시간 요약 카드 (10단계에서 구현 예정) -->
+<!-- ============================================ -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <p class="text-muted mb-1">오늘의 공부 시간</p>
+                <h3 class="fw-bold mb-0" id="today-time" data-base-seconds="{{ today_seconds }}">
+                    {{ today_seconds | format_duration }}
+                </h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <p class="text-muted mb-1">이번 주 공부 시간</p>
+                <h3 class="fw-bold mb-0" id="week-time" data-base-seconds="{{ week_seconds }}">
+                    {{ week_seconds | format_duration }}
+                </h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <p class="text-muted mb-1">이번 달 공부 시간</p>
+                <h3 class="fw-bold mb-0" id="month-time" data-base-seconds="{{ month_seconds }}">
+                    {{ month_seconds | format_duration }}
+                </h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================ -->
+<!-- 3행: 목표 달성률 + Streak 카드 (11, 14단계에서 구현 예정) -->
+<!-- ============================================ -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <p class="text-muted mb-0">오늘 목표 달성률</p>
+                    <a href="{{ url_for('study.goal') }}" class="small">목표 수정</a>
+                </div>
+
+                {% if goal %}
+                    <div class="progress" style="height: 10px;">
+                        <div
+                            class="progress-bar" role="progressbar" id="achievement-bar"
+                            style="width: {{ achievement_rate }}%;"
+                            data-target-seconds="{{ target_seconds }}"
+                        ></div>
+                    </div>
+                    <p class="text-muted mt-2 mb-0 small" id="achievement-text">
+                        {{ achievement_rate }}% 달성 (목표: 하루 {{ goal['target_minutes'] }}분)
+                    </p>
+                {% else %}
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar" role="progressbar" style="width: 0%;"></div>
+                    </div>
+                    <p class="text-muted mt-2 mb-0 small">
+                        <a href="{{ url_for('study.goal') }}">목표를 설정해주세요.</a>
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <p class="text-muted mb-1">연속 공부일</p>
+                <h3 class="fw-bold mb-0">🔥 {{ streak }}일</h3>
+                {% if streak == 0 %}
+                    <p class="text-muted mt-2 mb-0 small">공부를 시작하여 연속 일수를 채우세요!</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================ -->
+<!-- 4행: 그래프 + 과목별 비율 (12, 13단계에서 구현 예정) -->
+<!-- ============================================ -->
+<div class="row g-4 mb-4">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <p class="text-muted mb-3">최근 7일 공부시간 그래프</p>
+
+            <!--
+                파이썬(routes/main.py)에서 계산한 그래프 데이터를
+                JSON 형태로 화면에 함께 내려보낸다.
+                type="application/json"이므로 브라우저 화면에는 보이지 않고,
+                static/js/weekly_chart.js가 이 내용을 읽어서 그래프를 그린다.
+            -->
+                <script id="weekly-chart-data" type="application/json">
+                    {{ weekly_chart_data | tojson }}
+                </script>
+
+                <!-- Chart.js는 maintainAspectRatio: false로 그릴 것이므로,
+                 부모 요소에 높이를 직접 지정해줘야 그래프 크기가 예쁘게 잡힌다. -->
+                <div style="height: 200px;">
+                    <canvas id="weekly-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <p class="text-muted mb-3">이번 달 과목별 공부 비율</p>
+
+                {% if subject_ratio_data %}
+                <!-- 파이썬에서 계산한 과목별 비율 데이터를 JSON으로 심어둔다.
+                     static/js/subject_chart.js가 이 내용을 읽어서 도넛 차트를 그린다. -->
+                    <script id="subject-ratio-data" type="application/json">
+                        {{ subject_ratio_data | tojson }}
+                    </script>
+
+                    <div style="height: 200px;">
+                        <canvas id="subject-ratio-chart"></canvas>
+                    </div>
+                {% else %}
+                    <!-- 이번 달 공부 기록이 하나도 없는 경우: 차트 대신 안내 문구 -->
+                    <div class="d-flex align-items-center justify-content-center text-muted"
+                        style="height: 200px; border: 1px dashed #dee2e6; border-radius: 8px;">
+                        이번 달 공부 기록이 없어요.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- 6시간 연속 공부 확인 모달: JS(timer.js)가 6시간마다 이 모달을 띄운다 -->
+{% if subjects %}
+<div class="modal fade" id="checkInModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">아직 공부 중이신가요? 👀</h5>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">타이머가 6시간 넘게 켜져 있어요. 계속 공부 중이신가요?</p>
+                <p class="text-muted small mb-0">
+                    <span id="checkInCountdown">5:00</span> 안에 응답이 없으면 자동으로 공부가 종료됩니다.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="checkInStopBtn" class="btn btn-outline-danger">아니요, 종료할게요</button>
+                <button type="button" id="checkInConfirmBtn" class="btn btn-primary">예, 계속 공부 중이에요</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if subjects %}
+<script src="{{ url_for('static', filename='js/timer.js') }}"></script>
+{% endif %}
+{% endblock %}
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/weekly_chart.js') }}"></script>
+{% if subject_ratio_data %}
+<!-- 과목별 비율 도넛 차트 스크립트: 이번 달 기록이 있을 때만 불러온다 -->
+<script src="{{ url_for('static', filename='js/subject_chart.js') }}"></script>
+{% endif %}
+{% endblock %}
